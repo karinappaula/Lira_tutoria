@@ -359,44 +359,6 @@ function FormularioDeCorrecao({ redacao, versao }: { redacao: RedacaoDetalhada; 
               />
             </div>
           </Card>
-
-          {selecao && (
-            <div className={styles.miniModalOverlay} onClick={cancelarSelecao}>
-              <div className={styles.miniModal} role="dialog" aria-modal="true" aria-labelledby="titulo-mini-modal" onClick={(e) => e.stopPropagation()}>
-                <div className={styles.miniModalCabecalho}>
-                  <h3 id="titulo-mini-modal" className={styles.miniModalTitulo}>Nova marcação no texto</h3>
-                  <button type="button" className={styles.miniModalBotaoFechar} onClick={cancelarSelecao} aria-label="Cancelar">
-                    <X size={18} aria-hidden="true" />
-                  </button>
-                </div>
-                <div className={styles.miniModalCorpo}>
-                  <p className={styles.trecho}>“{texto.slice(selecao.inicio, selecao.fim)}”</p>
-                  <Select rotulo="Categoria / Tipo de Erro" value={tipo} onChange={(e) => setTipo(e.target.value)}>
-                    <option value="">Escolha a categoria</option>
-                    {CATEGORIAS_MARCACAO.map((cat) => <option key={cat} value={cat}>{cat}</option>)}
-                    <option value="Outro...">Outro...</option>
-                  </Select>
-                  {tipo === 'Outro...' && (
-                    <Input
-                      rotulo="Categoria personalizada"
-                      placeholder="Ex: Vocabulário, Sintaxe, Pontuação..."
-                      value={tipoCustomizado}
-                      onChange={(e) => setTipoCustomizado(e.target.value)}
-                      maxLength={60}
-                      autoFocus
-                    />
-                  )}
-                  <label className={styles.rotuloSugestao} htmlFor="sugestao-marca">Sugestão / Explicação</label>
-                  <textarea id="sugestao-marca" className={styles.sugestao} value={sugestao} onChange={(e) => setSugestao(e.target.value)} maxLength={LIMITE_SUGESTAO} rows={3} placeholder="Escreva a sugestão ou explicação pedagógica..." />
-                  {erroMarca && <p className={styles.erro} role="alert">{erroMarca}</p>}
-                </div>
-                <div className={styles.miniModalRodape}>
-                  <Button variante="secundario" onClick={cancelarSelecao}>Cancelar</Button>
-                  <Button onClick={adicionarMarca}>Confirmar</Button>
-                </div>
-              </div>
-            </div>
-          )}
         </div>
 
         <div className={styles.fichaColuna}>
@@ -448,6 +410,44 @@ function FormularioDeCorrecao({ redacao, versao }: { redacao: RedacaoDetalhada; 
           )}
         </div>
       </div>
+
+      {selecao && (
+        <div className={styles.miniModalOverlay} onClick={cancelarSelecao}>
+          <div className={styles.miniModal} role="dialog" aria-modal="true" aria-labelledby="titulo-mini-modal" onClick={(e) => e.stopPropagation()}>
+            <div className={styles.miniModalCabecalho}>
+              <h3 id="titulo-mini-modal" className={styles.miniModalTitulo}>Nova marcação no texto</h3>
+              <button type="button" className={styles.miniModalBotaoFechar} onClick={cancelarSelecao} aria-label="Cancelar">
+                <X size={18} aria-hidden="true" />
+              </button>
+            </div>
+            <div className={styles.miniModalCorpo}>
+              <p className={styles.trecho}>“{texto.slice(selecao.inicio, selecao.fim)}”</p>
+              <Select rotulo="Categoria / Tipo de Erro" value={tipo} onChange={(e) => setTipo(e.target.value)}>
+                <option value="">Escolha a categoria</option>
+                {CATEGORIAS_MARCACAO.map((cat) => <option key={cat} value={cat}>{cat}</option>)}
+                <option value="Outro...">Outro...</option>
+              </Select>
+              {tipo === 'Outro...' && (
+                <Input
+                  rotulo="Categoria personalizada"
+                  placeholder="Ex: Vocabulário, Sintaxe, Pontuação..."
+                  value={tipoCustomizado}
+                  onChange={(e) => setTipoCustomizado(e.target.value)}
+                  maxLength={60}
+                  autoFocus
+                />
+              )}
+              <label className={styles.rotuloSugestao} htmlFor="sugestao-marca">Sugestão / Explicação</label>
+              <textarea id="sugestao-marca" className={styles.sugestao} value={sugestao} onChange={(e) => setSugestao(e.target.value)} maxLength={LIMITE_SUGESTAO} rows={3} placeholder="Escreva a sugestão ou explicação pedagógica..." />
+              {erroMarca && <p className={styles.erro} role="alert">{erroMarca}</p>}
+            </div>
+            <div className={styles.miniModalRodape}>
+              <Button variante="secundario" onClick={cancelarSelecao}>Cancelar</Button>
+              <Button onClick={adicionarMarca}>Confirmar</Button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className={styles.barraFixa}>
         <p className={styles.parcial}>
