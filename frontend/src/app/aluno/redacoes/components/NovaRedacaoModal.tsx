@@ -100,7 +100,12 @@ export function NovaRedacaoModal({ tarefasAbertas, aoFechar }: Props) {
           <Button variante="secundario" onClick={aoFechar} disabled={enviando}>
             Cancelar
           </Button>
-          <Button type="submit" form="form-nova-redacao" carregando={enviando}>
+          <Button
+            type="submit"
+            form="form-nova-redacao"
+            carregando={enviando}
+            disabled={modo === 'AVALIATIVA' && tarefasAbertas.length === 0}
+          >
             Criar e começar a escrever
           </Button>
         </>

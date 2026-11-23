@@ -163,6 +163,16 @@
   @include celular {
     display: inline-flex;
   }
+
+  @media (pointer: coarse) {
+    width: 44px;
+    height: 44px;
+
+    svg {
+      width: 24px;
+      height: 24px;
+    }
+  }
 }
 
 .botaoSairSuperior {
@@ -427,6 +437,17 @@
     background: $cor-perigo-suave;
     border-color: $cor-perigo;
     color: $cor-perigo-texto;
+  }
+
+  @media (pointer: coarse) {
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+
+    svg {
+      width: 24px;
+      height: 24px;
+    }
   }
 }
 

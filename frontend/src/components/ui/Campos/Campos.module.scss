@@ -106,6 +106,17 @@
     background: rgba(23, 41, 45, 0.07);
     color: $cor-texto;
   }
+
+  @media (pointer: coarse) {
+    width: 44px;
+    height: 44px;
+    right: 2px;
+
+    svg {
+      width: 24px;
+      height: 24px;
+    }
+  }
 }
 
 .dica {
