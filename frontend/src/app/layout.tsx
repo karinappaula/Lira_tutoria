@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from 'next';
+import { Suspense } from 'react';
 import '@fontsource-variable/rubik';
 import '@/styles/globals.scss';
+import { CarregamentoDeTransicao } from '@/components/layout/CarregamentoDeTransicao';
 import { ToastProvider } from '@/components/ui/Toast/Toast';
 
 export const metadata: Metadata = {
@@ -22,7 +24,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <a href="#conteudo" className="pular-para-conteudo">
           Pular para o conteúdo
         </a>
-        <ToastProvider>{children}</ToastProvider>
+        <ToastProvider>
+          <Suspense fallback={null}>
+            <CarregamentoDeTransicao />
+          </Suspense>
+          {children}
+        </ToastProvider>
       </body>
     </html>
   );

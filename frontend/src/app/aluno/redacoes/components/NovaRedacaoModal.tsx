@@ -9,6 +9,7 @@ import { Modal } from '@/components/ui/Modal/Modal';
 import { Spinner } from '@/components/ui/Spinner/Spinner';
 import { useBuscar } from '@/hooks/useBuscar';
 import { ApiError, mensagemDeErro } from '@/lib/erros';
+import { cancelarTransicaoPagina, iniciarTransicaoPagina } from '@/lib/transicaoPagina';
 import { formatarDataHora } from '@/lib/formatar';
 import { cx } from '@/lib/cx';
 import { redacoesService, temasService } from '@/services/redacoes';
@@ -76,10 +77,12 @@ export function NovaRedacaoModal({ tarefasAbertas, aoFechar }: Props) {
 
     setEnviando(true);
     setErroGeral(null);
+    iniciarTransicaoPagina();
     try {
       const nova = await redacoesService.criar(dados);
       router.push(`/aluno/redacoes/${nova.id}`);
     } catch (e) {
+      cancelarTransicaoPagina();
       if (e instanceof ApiError) {
         const doTitulo = e.mensagemDoCampo('temaProprio.tituloTema');
         const doTexto = e.mensagemDoCampo('temaProprio.textoMotivador');

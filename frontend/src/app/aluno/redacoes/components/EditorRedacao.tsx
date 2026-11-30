@@ -11,6 +11,7 @@ import { Modal } from '@/components/ui/Modal/Modal';
 import { useToast } from '@/components/ui/Toast/Toast';
 import { useAutosave } from '@/hooks/useAutosave';
 import { ApiError, mensagemDeErro } from '@/lib/erros';
+import { cancelarTransicaoPagina, iniciarTransicaoPagina } from '@/lib/transicaoPagina';
 import {
   contarLinhas,
   contarPalavras,
@@ -108,8 +109,10 @@ export function EditorRedacao({ redacao }: { redacao: RedacaoDetalhada }) {
     }
     setProcessando(true);
     setErroDaJanela(null);
+    iniciarTransicaoPagina();
     try {
       if (!(await salvarAgora())) {
+        cancelarTransicaoPagina();
         setErroDaJanela('Não foi possível salvar o seu texto antes de enviar. Verifique a conexão e tente de novo. Seu texto continua guardado neste navegador.');
         setProcessando(false);
         return;
@@ -119,6 +122,7 @@ export function EditorRedacao({ redacao }: { redacao: RedacaoDetalhada }) {
       toast.sucesso(ehReescrita ? 'Reescrita enviada com sucesso!' : 'Redação enviada com sucesso!');
       router.replace('/aluno/redacoes');
     } catch (e) {
+      cancelarTransicaoPagina();
       setErroDaJanela(mensagemDeErro(e));
       if (e instanceof ApiError && e.codigo === 'PRAZO_ENCERRADO') router.refresh();
       setProcessando(false);
@@ -128,12 +132,14 @@ export function EditorRedacao({ redacao }: { redacao: RedacaoDetalhada }) {
   async function excluir() {
     setProcessando(true);
     setErroDaJanela(null);
+    iniciarTransicaoPagina();
     try {
       await redacoesService.excluir(redacao.id);
       encerrar(true);
       toast.sucesso('Rascunho excluído.');
       router.replace('/aluno/redacoes');
     } catch (e) {
+      cancelarTransicaoPagina();
       setErroDaJanela(mensagemDeErro(e));
       setProcessando(false);
     }
@@ -233,7 +239,7 @@ export function EditorRedacao({ redacao }: { redacao: RedacaoDetalhada }) {
           )}
 
           {/* Bloco de Anexo visível durante a escrita no Mobile e Tablet */}
-          {urlAnexo && (
+          {/* {urlAnexo && (
             <div className={styles.barraAnexoMobile}>
               <a
                 href={urlAnexo}
@@ -246,7 +252,7 @@ export function EditorRedacao({ redacao }: { redacao: RedacaoDetalhada }) {
                 <ExternalLink size={14} aria-hidden="true" />
               </a>
             </div>
-          )}
+          )} */}
 
           <Textarea
             rotulo="Texto da redação"

@@ -17,6 +17,7 @@ import { useToast } from '@/components/ui/Toast/Toast';
 import { useBuscar } from '@/hooks/useBuscar';
 import { numero, sobrepoe, ultimaCorrecao, type MarcaVisual } from '@/lib/correcoes';
 import { ApiError, mensagemDeErro } from '@/lib/erros';
+import { cancelarTransicaoPagina, iniciarTransicaoPagina } from '@/lib/transicaoPagina';
 import { contarLinhas, tituloDaRedacao } from '@/lib/redacoes';
 import { CATEGORIAS_MARCACAO, COMPETENCIAS, LIMITE_SUGESTAO, LIMITE_TEXTO, LIMITE_TRECHO, NIVEIS, type Nivel } from '@/lib/rubrica';
 import { redacoesService } from '@/services/redacoes';
@@ -205,6 +206,7 @@ function FormularioDeCorrecao({ redacao, versao }: { redacao: RedacaoDetalhada; 
   async function enviar() {
     setEnviando(true);
     setErroEnvio(null);
+    iniciarTransicaoPagina();
     const n = niveis.map((x) => x ?? 0);
     const c = comentarios.map((x) => x.trim());
     const dados: NovaCorrecao = {
@@ -244,6 +246,7 @@ function FormularioDeCorrecao({ redacao, versao }: { redacao: RedacaoDetalhada; 
       }
       router.replace('/tutor/fila');
     } catch (e) {
+      cancelarTransicaoPagina();
       setErroEnvio(e instanceof ApiError ? e.message : mensagemDeErro(e));
       setEnviando(false);
     }
@@ -263,6 +266,7 @@ function FormularioDeCorrecao({ redacao, versao }: { redacao: RedacaoDetalhada; 
 
     setEnviandoReescrita(true);
     setErroReescrita(null);
+    iniciarTransicaoPagina();
     try {
       const n = niveis.map((x) => x ?? 0);
       const c = comentarios.map((x) => x.trim());
@@ -296,6 +300,7 @@ function FormularioDeCorrecao({ redacao, versao }: { redacao: RedacaoDetalhada; 
       setConfirmandoReescrita(false);
       router.replace('/tutor/fila');
     } catch (e) {
+      cancelarTransicaoPagina();
       setErroReescrita(e instanceof ApiError ? e.message : mensagemDeErro(e));
       setEnviandoReescrita(false);
     }

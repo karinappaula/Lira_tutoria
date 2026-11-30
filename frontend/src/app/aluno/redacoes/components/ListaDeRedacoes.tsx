@@ -14,6 +14,7 @@ import { Tabela, type Coluna } from '@/components/ui/Tabela/Tabela';
 import { useToast } from '@/components/ui/Toast/Toast';
 import { useBuscar } from '@/hooks/useBuscar';
 import { mensagemDeErro } from '@/lib/erros';
+import { cancelarTransicaoPagina, iniciarTransicaoPagina } from '@/lib/transicaoPagina';
 import { formatarData } from '@/lib/formatar';
 import { prazoEncerrado, rotuloDoFluxo, statusParaAluno, tituloDaRedacao, ultimaVersao } from '@/lib/redacoes';
 import { redacoesService, tarefasService } from '@/services/redacoes';
@@ -38,10 +39,12 @@ export function ListaDeRedacoes() {
 
   async function comecarTarefa(tarefa: TarefaDoAluno) {
     setIniciandoTarefa(tarefa.id);
+    iniciarTransicaoPagina();
     try {
       const nova = await redacoesService.criar({ tipoFluxo: 'AVALIATIVA', idTarefa: tarefa.id });
       router.push(`/aluno/redacoes/${nova.id}`);
     } catch (e) {
+      cancelarTransicaoPagina();
       toast.erro(mensagemDeErro(e));
       setIniciandoTarefa(null);
     }

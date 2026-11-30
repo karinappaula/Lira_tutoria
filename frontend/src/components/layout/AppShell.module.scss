@@ -302,6 +302,13 @@
   }
 }
 
+:global(html[data-lira-transicao-ativa]) .cabecalho,
+:global(html[data-lira-transicao-ativa]) .nav {
+  position: relative;
+  z-index: 10000;
+  pointer-events: none;
+}
+
 .navLista {
   @include container-pagina;
   display: flex;
