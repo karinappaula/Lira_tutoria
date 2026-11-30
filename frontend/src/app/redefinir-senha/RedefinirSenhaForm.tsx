@@ -7,6 +7,7 @@ import { Alerta } from '@/components/ui/Alerta/Alerta';
 import { Input } from '@/components/ui/Campos/Campos';
 import { useToast } from '@/components/ui/Toast/Toast';
 import { ApiError, mensagemDeErro } from '@/lib/erros';
+import { cancelarTransicaoPagina, iniciarTransicaoPagina } from '@/lib/transicaoPagina';
 import { validarConfirmacaoSenha, validarSenhaMinima } from '@/lib/validacao';
 import { authService } from '@/services/auth';
 
@@ -63,10 +64,12 @@ export function RedefinirSenhaForm() {
 
     setEnviando(true);
     setErroGeral(null);
+    iniciarTransicaoPagina();
     try {
       await authService.redefinirSenha(token, senha);
       router.replace('/login?senha=redefinida');
     } catch (erro) {
+      cancelarTransicaoPagina();
       if (erro instanceof ApiError) {
         if (erro.codigo === 'LINK_INVALIDO') setLinkInvalido(true);
         const daSenha = erro.mensagemDoCampo('novaSenha');

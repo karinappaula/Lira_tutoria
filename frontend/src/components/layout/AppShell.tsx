@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { Bell, LogOut, Menu, X, type LucideIcon } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/Button/Button';
+import { iniciarTransicaoPagina } from '@/lib/transicaoPagina';
 import { ErrorState } from '@/components/ui/Estados/Estados';
 import { CarregandoPagina } from '@/components/ui/Spinner/Spinner';
 import { useToast } from '@/components/ui/Toast/Toast';
@@ -304,6 +305,7 @@ function ShellComSessao({ variante, menu, children }: Props) {
 
   async function sair() {
     setSaindo(true);
+    iniciarTransicaoPagina();
     limparBackupsDeRascunho(); // nenhuma cópia de redação fica no navegador depois de sair
     try {
       await authService.logout();

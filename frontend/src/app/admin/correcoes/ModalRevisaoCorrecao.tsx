@@ -65,12 +65,6 @@ export function ModalRevisaoCorrecao({ correcao, aberto, aoFechar, aoSucesso }: 
     }));
   }, [correcao?.anotacoes]);
 
-  // Anotação atualmente selecionada
-  const anotacaoAtiva = useMemo(() => {
-    if (!correcao || marcaAtiva === null) return null;
-    return correcao.anotacoes.find((a) => a.id === marcaAtiva);
-  }, [correcao, marcaAtiva]);
-
   // Tipos presentes no texto para a legenda
   const tiposPresentes = useMemo(() => {
     if (!correcao?.anotacoes) return [];
@@ -91,7 +85,20 @@ export function ModalRevisaoCorrecao({ correcao, aberto, aoFechar, aoSucesso }: 
     'Tema Geral de Redação';
   const numeroVersao = correcao.versao.numeroVersao;
   const textoRedacao = correcao.versao.conteudoTexto;
-  const notaTotalNum = Number(correcao.notaTotal) || 0;
+  const notasCompetencias = [
+    correcao.notaComp1,
+    correcao.notaComp2,
+    correcao.notaComp3,
+    correcao.notaComp4,
+    correcao.notaComp5,
+  ];
+  const notaTotalCalculada = correcao.notaTotal !== null
+    ? Number(correcao.notaTotal)
+    : notasCompetencias.every((nota) => nota !== null)
+      ? notasCompetencias.reduce<number>((total, nota) => total + Number(nota), 0)
+      : Number.NaN;
+  const notaTotalNum = Number.isFinite(notaTotalCalculada) ? notaTotalCalculada : 0;
+  const podeAprovarReescrita = numeroVersao === 1 && notaTotalCalculada < 700;
 
   const listaCompetencias = [
     {
@@ -211,7 +218,7 @@ export function ModalRevisaoCorrecao({ correcao, aberto, aoFechar, aoSucesso }: 
                   icone={<RotateCcw size={16} aria-hidden="true" />}
                   carregando={processando}
                   onClick={() => void executarAprovacao(true)}
-                  disabled={processando}
+                  disabled={processando || !podeAprovarReescrita}
                 >
                   Aprovar Correção + Reescrita
                 </Button>
@@ -223,6 +230,16 @@ export function ModalRevisaoCorrecao({ correcao, aberto, aoFechar, aoSucesso }: 
     >
       <div className={styles.modalRevisao}>
         {erro && <Alerta tom="erro">{erro}</Alerta>}
+        {numeroVersao > 1 && (
+          <Alerta tom="alerta">
+            A única reescrita permitida já foi utilizada. Aprove apenas a correção ou solicite ajuste ao tutor.
+          </Alerta>
+        )}
+        {numeroVersao === 1 && !podeAprovarReescrita && (
+          <Alerta tom="alerta">
+            A reescrita só pode ser aprovada quando a nota total for abaixo de 700. Nesta correção, a nota é {Number.isFinite(notaTotalCalculada) ? notaTotalCalculada : 'indisponível'}.
+          </Alerta>
+        )}
 
         {/* Metadados Superiores */}
         <div className={styles.cabecalhoMeta}>
@@ -343,27 +360,6 @@ export function ModalRevisaoCorrecao({ correcao, aberto, aoFechar, aoSucesso }: 
                 />
               </div>
 
-              {anotacaoAtiva ? (
-                <div className={styles.detalheMarcacao} role="status">
-                  <p className={styles.tipoMarcacao}>
-                    {infoDoTipo(anotacaoAtiva.tipoErro).valor}
-                    {infoDoTipo(anotacaoAtiva.tipoErro).competencia && (
-                      <span> · Competência {infoDoTipo(anotacaoAtiva.tipoErro).competencia}</span>
-                    )}
-                  </p>
-                  <p className={styles.trechoMarcado}>“{anotacaoAtiva.textoSelecionado}”</p>
-                  <p className={styles.sugestaoMarcacao}>
-                    <strong>Observação do tutor:</strong>{' '}
-                    {anotacaoAtiva.sugestaoComentario || 'Sem comentário específico para este trecho.'}
-                  </p>
-                </div>
-              ) : (
-                correcao.anotacoes.length > 0 && (
-                  <p className={styles.dicaClique}>
-                    Toque ou clique em qualquer trecho marcado acima para inspecionar os detalhes do apontamento.
-                  </p>
-                )
-              )}
             </div>
           </div>
 

@@ -11,6 +11,7 @@ import { Modal } from '@/components/ui/Modal/Modal';
 import { useToast } from '@/components/ui/Toast/Toast';
 import { useAutosave } from '@/hooks/useAutosave';
 import { ApiError, mensagemDeErro } from '@/lib/erros';
+import { cancelarTransicaoPagina, iniciarTransicaoPagina } from '@/lib/transicaoPagina';
 import {
   contarLinhas,
   contarPalavras,
@@ -46,6 +47,15 @@ export function EditorRedacao({ redacao }: { redacao: RedacaoDetalhada }) {
   const ehReescrita = versao?.numeroVersao === 2;
   const versaoUm = redacao.versoes.find((v) => v.numeroVersao === 1);
   const correcaoV1 = versaoUm ? ultimaCorrecao(versaoUm) : undefined;
+  const notasV1 = correcaoV1
+    ? [correcaoV1.notaComp1, correcaoV1.notaComp2, correcaoV1.notaComp3, correcaoV1.notaComp4, correcaoV1.notaComp5]
+    : [];
+  const notaTotalV1 = correcaoV1?.notaTotal !== null && correcaoV1?.notaTotal !== undefined
+    ? Number(correcaoV1.notaTotal)
+    : notasV1.length === 5 && notasV1.every((nota) => nota !== null)
+      ? notasV1.reduce<number>((total, nota) => total + Number(nota), 0)
+      : Number.NaN;
+  const reescritaBloqueada = ehReescrita && !(notaTotalV1 < 700);
   const [gaveta, setGaveta] = useState<'correcao' | 'tema' | null>(null);
 
   const prazoVencido = !ehReescrita && redacao.tarefa ? prazoEncerrado(redacao.tarefa.prazoEntrega) : false;
@@ -89,14 +99,20 @@ export function EditorRedacao({ redacao }: { redacao: RedacaoDetalhada }) {
   }
 
   async function enviar() {
+    if (reescritaBloqueada) {
+      setErroDaJanela('A reescrita só pode ser enviada quando a nota total da versão 1 for abaixo de 700.');
+      return;
+    }
     if (linhas < MIN_LINHAS) {
       setErroDaJanela('Sua redação possui menos de 8 linhas. Mínimo exigido: 8 linhas');
       return;
     }
     setProcessando(true);
     setErroDaJanela(null);
+    iniciarTransicaoPagina();
     try {
       if (!(await salvarAgora())) {
+        cancelarTransicaoPagina();
         setErroDaJanela('Não foi possível salvar o seu texto antes de enviar. Verifique a conexão e tente de novo. Seu texto continua guardado neste navegador.');
         setProcessando(false);
         return;
@@ -106,6 +122,7 @@ export function EditorRedacao({ redacao }: { redacao: RedacaoDetalhada }) {
       toast.sucesso(ehReescrita ? 'Reescrita enviada com sucesso!' : 'Redação enviada com sucesso!');
       router.replace('/aluno/redacoes');
     } catch (e) {
+      cancelarTransicaoPagina();
       setErroDaJanela(mensagemDeErro(e));
       if (e instanceof ApiError && e.codigo === 'PRAZO_ENCERRADO') router.refresh();
       setProcessando(false);
@@ -115,12 +132,14 @@ export function EditorRedacao({ redacao }: { redacao: RedacaoDetalhada }) {
   async function excluir() {
     setProcessando(true);
     setErroDaJanela(null);
+    iniciarTransicaoPagina();
     try {
       await redacoesService.excluir(redacao.id);
       encerrar(true);
       toast.sucesso('Rascunho excluído.');
       router.replace('/aluno/redacoes');
     } catch (e) {
+      cancelarTransicaoPagina();
       setErroDaJanela(mensagemDeErro(e));
       setProcessando(false);
     }
@@ -140,7 +159,7 @@ export function EditorRedacao({ redacao }: { redacao: RedacaoDetalhada }) {
     return { icone: <Check size={16} aria-hidden="true" />, texto: salvoEm ? `Salvo às ${formatarHora(salvoEm)}` : 'Tudo salvo', tom: styles.ok };
   })();
 
-  const bloqueado = estado === 'bloqueado';
+  const bloqueado = estado === 'bloqueado' || reescritaBloqueada;
 
   return (
     <>
@@ -194,9 +213,15 @@ export function EditorRedacao({ redacao }: { redacao: RedacaoDetalhada }) {
 
           {bloqueado && (
             <div className={styles.espaco}>
-              <Alerta tom="erro">
-                Esta versão já foi enviada ou bloqueada. <button type="button" className={styles.link} onClick={() => router.refresh()}>Atualizar a página</button>
-              </Alerta>
+              {reescritaBloqueada ? (
+                <Alerta tom="erro">
+                  A reescrita só pode ser editada ou enviada quando a nota total da versão 1 for abaixo de 700.
+                </Alerta>
+              ) : (
+                <Alerta tom="erro">
+                  Esta versão já foi enviada ou bloqueada. <button type="button" className={styles.link} onClick={() => router.refresh()}>Atualizar a página</button>
+                </Alerta>
+              )}
             </div>
           )}
           {prazoVencido && (
@@ -214,7 +239,7 @@ export function EditorRedacao({ redacao }: { redacao: RedacaoDetalhada }) {
           )}
 
           {/* Bloco de Anexo visível durante a escrita no Mobile e Tablet */}
-          {urlAnexo && (
+          {/* {urlAnexo && (
             <div className={styles.barraAnexoMobile}>
               <a
                 href={urlAnexo}
@@ -227,7 +252,7 @@ export function EditorRedacao({ redacao }: { redacao: RedacaoDetalhada }) {
                 <ExternalLink size={14} aria-hidden="true" />
               </a>
             </div>
-          )}
+          )} */}
 
           <Textarea
             rotulo="Texto da redação"

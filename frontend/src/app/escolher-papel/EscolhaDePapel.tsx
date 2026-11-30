@@ -6,6 +6,7 @@ import { ArrowRight, GraduationCap, ShieldCheck, Users, type LucideIcon } from '
 import { Alerta } from '@/components/ui/Alerta/Alerta';
 import { Button } from '@/components/ui/Button/Button';
 import { ApiError, mensagemDeErro } from '@/lib/erros';
+import { cancelarTransicaoPagina, iniciarTransicaoPagina } from '@/lib/transicaoPagina';
 import { HOME_DO_PAPEL, ROTULO_PAPEL } from '@/lib/papeis';
 import { authService } from '@/services/auth';
 import type { PapelUsuario } from '@/types/api';
@@ -21,16 +22,25 @@ export function EscolhaDePapel({ papeis }: { papeis: PapelUsuario[] }) {
   async function escolher(papel: PapelUsuario) {
     setEscolhendo(papel);
     setErro(null);
+    iniciarTransicaoPagina();
     try {
       const r = await authService.selecionarPapel(papel);
       if (r.tipo === 'sessao') {
         router.replace(HOME_DO_PAPEL[r.papelAtivo]);
         router.refresh();
+      } else {
+        cancelarTransicaoPagina();
       }
     } catch (e) {
+      cancelarTransicaoPagina();
       setErro(mensagemDeErro(e));
       // Tentativa expirada (10 min): volta ao login
-      if (e instanceof ApiError && e.status === 401) window.setTimeout(() => router.replace('/login'), 1800);
+      if (e instanceof ApiError && e.status === 401) {
+        window.setTimeout(() => {
+          iniciarTransicaoPagina();
+          router.replace('/login');
+        }, 1800);
+      }
       setEscolhendo(null);
     }
   }

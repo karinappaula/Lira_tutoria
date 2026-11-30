@@ -17,7 +17,8 @@ import { useToast } from '@/components/ui/Toast/Toast';
 import { useBuscar } from '@/hooks/useBuscar';
 import { numero, sobrepoe, ultimaCorrecao, type MarcaVisual } from '@/lib/correcoes';
 import { ApiError, mensagemDeErro } from '@/lib/erros';
-import { tituloDaRedacao } from '@/lib/redacoes';
+import { cancelarTransicaoPagina, iniciarTransicaoPagina } from '@/lib/transicaoPagina';
+import { contarLinhas, tituloDaRedacao } from '@/lib/redacoes';
 import { CATEGORIAS_MARCACAO, COMPETENCIAS, LIMITE_SUGESTAO, LIMITE_TEXTO, LIMITE_TRECHO, NIVEIS, type Nivel } from '@/lib/rubrica';
 import { redacoesService } from '@/services/redacoes';
 import { avisarFilaMudou, tutorService } from '@/services/tutor';
@@ -83,6 +84,7 @@ function FormularioDeCorrecao({ redacao, versao }: { redacao: RedacaoDetalhada; 
   const anterior = ultimaCorrecao(versao); // em "Corrigir novamente", parte da correção anterior
   const ehAvaliativa = redacao.tipoFluxo === 'AVALIATIVA';
   const texto = versao.conteudoTexto;
+  const linhasRedacao = contarLinhas(texto);
 
   const [niveis, setNiveis] = useState<Niveis>(() =>
     anterior
@@ -146,15 +148,22 @@ function FormularioDeCorrecao({ redacao, versao }: { redacao: RedacaoDetalhada; 
   const faltam = niveis.filter((n) => n === null).length;
 
   const temNotasC1aC5 = niveis.every((n) => n !== null);
+  const notaAbaixoLimiteReescrita = temNotasC1aC5 && parcial < 700;
   const temOrientacao =
     parecer.trim().length > 0 ||
     marcas.length > 0 ||
     comentarios.some((c) => c.trim().length > 0);
-  const podeSolicitarReescrita = temNotasC1aC5 && temOrientacao;
+  const podeSolicitarReescrita = notaAbaixoLimiteReescrita && temOrientacao;
+  const notaAtingiuLimiteReescrita = parcial >= 700;
+  const mostrarChecklistReescrita = ehAvaliativa && versao.numeroVersao === 1 && !notaAtingiuLimiteReescrita;
 
   function abrirModalReescrita() {
     if (!podeSolicitarReescrita) {
-      setAvisoGeral('Para solicitar uma reescrita, preencha as notas das 5 competências e insira ao menos um parecer ou comentário orientativo.');
+      setAvisoGeral(
+        temNotasC1aC5 && parcial >= 700
+          ? 'A reescrita só pode ser recomendada quando a nota total for abaixo de 700.'
+          : 'Para solicitar uma reescrita, preencha as notas das 5 competências e insira ao menos um parecer ou comentário orientativo.'
+      );
       topoRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
@@ -197,6 +206,7 @@ function FormularioDeCorrecao({ redacao, versao }: { redacao: RedacaoDetalhada; 
   async function enviar() {
     setEnviando(true);
     setErroEnvio(null);
+    iniciarTransicaoPagina();
     const n = niveis.map((x) => x ?? 0);
     const c = comentarios.map((x) => x.trim());
     const dados: NovaCorrecao = {
@@ -236,6 +246,7 @@ function FormularioDeCorrecao({ redacao, versao }: { redacao: RedacaoDetalhada; 
       }
       router.replace('/tutor/fila');
     } catch (e) {
+      cancelarTransicaoPagina();
       setErroEnvio(e instanceof ApiError ? e.message : mensagemDeErro(e));
       setEnviando(false);
     }
@@ -243,7 +254,11 @@ function FormularioDeCorrecao({ redacao, versao }: { redacao: RedacaoDetalhada; 
 
   async function solicitarReescritaPelaCorrecao() {
     if (!podeSolicitarReescrita) {
-      setAvisoGeral('Para solicitar uma reescrita, preencha as notas das 5 competências e insira ao menos um parecer ou comentário orientativo.');
+      setAvisoGeral(
+        temNotasC1aC5 && parcial >= 700
+          ? 'A reescrita só pode ser solicitada quando a nota total for abaixo de 700.'
+          : 'Para solicitar uma reescrita, preencha as notas das 5 competências e insira ao menos um parecer ou comentário orientativo.'
+      );
       setConfirmandoReescrita(false);
       topoRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
@@ -251,6 +266,7 @@ function FormularioDeCorrecao({ redacao, versao }: { redacao: RedacaoDetalhada; 
 
     setEnviandoReescrita(true);
     setErroReescrita(null);
+    iniciarTransicaoPagina();
     try {
       const n = niveis.map((x) => x ?? 0);
       const c = comentarios.map((x) => x.trim());
@@ -284,6 +300,7 @@ function FormularioDeCorrecao({ redacao, versao }: { redacao: RedacaoDetalhada; 
       setConfirmandoReescrita(false);
       router.replace('/tutor/fila');
     } catch (e) {
+      cancelarTransicaoPagina();
       setErroReescrita(e instanceof ApiError ? e.message : mensagemDeErro(e));
       setEnviandoReescrita(false);
     }
@@ -295,6 +312,15 @@ function FormularioDeCorrecao({ redacao, versao }: { redacao: RedacaoDetalhada; 
         titulo={`Corrigir: ${tituloDaRedacao(redacao)}`}
         descricao={`${redacao.aluno?.usuario.nome ?? 'Aluno'} · ${versao.numeroVersao === 2 ? 'Reescrita' : 'Versão 1'} · ${ehAvaliativa ? 'Redação avaliativa' : 'Redação de treino'}`}
       />
+
+      {ehAvaliativa && versao.numeroVersao === 1 && (
+        <div className={styles.avisoReescritaFixo}>
+          <div className={styles.blocoExplicativoReescrita} role="note">
+            <strong>Critério para recomendação de reescrita</strong>
+            <span>Para redações com nota total abaixo de 700, recomenda-se solicitar uma reescrita ao aluno.</span>
+          </div>
+        </div>
+      )}
 
       <div ref={topoRef} className={styles.avisos}>
         {avisoGeral && <Alerta tom="erro">{avisoGeral}</Alerta>}
@@ -314,6 +340,11 @@ function FormularioDeCorrecao({ redacao, versao }: { redacao: RedacaoDetalhada; 
         <div className={styles.textoColuna}>
           <Card titulo="Texto do aluno">
             <p className={styles.instrucao}>Selecione um trecho com o mouse para marcar um erro e escrever a sugestão.</p>
+            {linhasRedacao > 30 && (
+              <Alerta tom="alerta">
+                Esta redação ultrapassou o limite de 30 linhas ({linhasRedacao} linhas). O tutor pode continuar a correção normalmente.
+              </Alerta>
+            )}
             <div className={styles.containerTextoAluno} onClick={() => setMarcaAtiva(null)}>
               <TextoMarcado
                 texto={texto}
@@ -333,44 +364,6 @@ function FormularioDeCorrecao({ redacao, versao }: { redacao: RedacaoDetalhada; 
               />
             </div>
           </Card>
-
-          {selecao && (
-            <div className={styles.miniModalOverlay} onClick={cancelarSelecao}>
-              <div className={styles.miniModal} role="dialog" aria-modal="true" aria-labelledby="titulo-mini-modal" onClick={(e) => e.stopPropagation()}>
-                <div className={styles.miniModalCabecalho}>
-                  <h3 id="titulo-mini-modal" className={styles.miniModalTitulo}>Nova marcação no texto</h3>
-                  <button type="button" className={styles.miniModalBotaoFechar} onClick={cancelarSelecao} aria-label="Cancelar">
-                    <X size={18} aria-hidden="true" />
-                  </button>
-                </div>
-                <div className={styles.miniModalCorpo}>
-                  <p className={styles.trecho}>“{texto.slice(selecao.inicio, selecao.fim)}”</p>
-                  <Select rotulo="Categoria / Tipo de Erro" value={tipo} onChange={(e) => setTipo(e.target.value)}>
-                    <option value="">Escolha a categoria</option>
-                    {CATEGORIAS_MARCACAO.map((cat) => <option key={cat} value={cat}>{cat}</option>)}
-                    <option value="Outro...">Outro...</option>
-                  </Select>
-                  {tipo === 'Outro...' && (
-                    <Input
-                      rotulo="Categoria personalizada"
-                      placeholder="Ex: Vocabulário, Sintaxe, Pontuação..."
-                      value={tipoCustomizado}
-                      onChange={(e) => setTipoCustomizado(e.target.value)}
-                      maxLength={60}
-                      autoFocus
-                    />
-                  )}
-                  <label className={styles.rotuloSugestao} htmlFor="sugestao-marca">Sugestão / Explicação</label>
-                  <textarea id="sugestao-marca" className={styles.sugestao} value={sugestao} onChange={(e) => setSugestao(e.target.value)} maxLength={LIMITE_SUGESTAO} rows={3} placeholder="Escreva a sugestão ou explicação pedagógica..." />
-                  {erroMarca && <p className={styles.erro} role="alert">{erroMarca}</p>}
-                </div>
-                <div className={styles.miniModalRodape}>
-                  <Button variante="secundario" onClick={cancelarSelecao}>Cancelar</Button>
-                  <Button onClick={adicionarMarca}>Confirmar</Button>
-                </div>
-              </div>
-            </div>
-          )}
         </div>
 
         <div className={styles.fichaColuna}>
@@ -380,7 +373,11 @@ function FormularioDeCorrecao({ redacao, versao }: { redacao: RedacaoDetalhada; 
               competencia={comp}
               nivel={niveis[i] ?? null}
               aoEscolherNivel={(n) => {
-                setNiveis((a) => a.map((x, j) => (j === i ? n : x)));
+                const atualizados = niveis.map((x, j) => (j === i ? n : x));
+                if (atualizados.reduce<number>((total, nivel) => total + (nivel ?? 0), 0) >= 700) {
+                  setRecomendarReescrita(false);
+                }
+                setNiveis(atualizados);
                 setErrosNivel((a) => a.map((x, j) => (j === i ? undefined : x)));
               }}
               comentario={comentarios[i] ?? ''}
@@ -419,6 +416,44 @@ function FormularioDeCorrecao({ redacao, versao }: { redacao: RedacaoDetalhada; 
         </div>
       </div>
 
+      {selecao && (
+        <div className={styles.miniModalOverlay} onClick={cancelarSelecao}>
+          <div className={styles.miniModal} role="dialog" aria-modal="true" aria-labelledby="titulo-mini-modal" onClick={(e) => e.stopPropagation()}>
+            <div className={styles.miniModalCabecalho}>
+              <h3 id="titulo-mini-modal" className={styles.miniModalTitulo}>Nova marcação no texto</h3>
+              <button type="button" className={styles.miniModalBotaoFechar} onClick={cancelarSelecao} aria-label="Cancelar">
+                <X size={18} aria-hidden="true" />
+              </button>
+            </div>
+            <div className={styles.miniModalCorpo}>
+              <p className={styles.trecho}>“{texto.slice(selecao.inicio, selecao.fim)}”</p>
+              <Select rotulo="Categoria / Tipo de Erro" value={tipo} onChange={(e) => setTipo(e.target.value)}>
+                <option value="">Escolha a categoria</option>
+                {CATEGORIAS_MARCACAO.map((cat) => <option key={cat} value={cat}>{cat}</option>)}
+                <option value="Outro...">Outro...</option>
+              </Select>
+              {tipo === 'Outro...' && (
+                <Input
+                  rotulo="Categoria personalizada"
+                  placeholder="Ex: Vocabulário, Sintaxe, Pontuação..."
+                  value={tipoCustomizado}
+                  onChange={(e) => setTipoCustomizado(e.target.value)}
+                  maxLength={60}
+                  autoFocus
+                />
+              )}
+              <label className={styles.rotuloSugestao} htmlFor="sugestao-marca">Sugestão / Explicação</label>
+              <textarea id="sugestao-marca" className={styles.sugestao} value={sugestao} onChange={(e) => setSugestao(e.target.value)} maxLength={LIMITE_SUGESTAO} rows={3} placeholder="Escreva a sugestão ou explicação pedagógica..." />
+              {erroMarca && <p className={styles.erro} role="alert">{erroMarca}</p>}
+            </div>
+            <div className={styles.miniModalRodape}>
+              <Button variante="secundario" onClick={cancelarSelecao}>Cancelar</Button>
+              <Button onClick={adicionarMarca}>Confirmar</Button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className={styles.barraFixa}>
         <p className={styles.parcial}>
           Nota parcial: <strong>{parcial}</strong>/1000
@@ -427,7 +462,7 @@ function FormularioDeCorrecao({ redacao, versao }: { redacao: RedacaoDetalhada; 
         <div className={styles.botoesBarraFixa}>
           {ehAvaliativa ? (
             <>
-              {versao.numeroVersao === 1 && (
+              {mostrarChecklistReescrita && (
                 <label className={styles.checkboxReescrita}>
                   <input
                     type="checkbox"
@@ -453,9 +488,11 @@ function FormularioDeCorrecao({ redacao, versao }: { redacao: RedacaoDetalhada; 
                   variante="secundario"
                   icone={<RotateCcw size={16} aria-hidden="true" />}
                   onClick={abrirModalReescrita}
-                  disabled={enviando || enviandoReescrita}
+                  disabled={enviando || enviandoReescrita || (temNotasC1aC5 && parcial >= 700)}
                   title={
-                    !podeSolicitarReescrita
+                    temNotasC1aC5 && parcial >= 700
+                      ? 'A reescrita só pode ser solicitada quando a nota total for abaixo de 700.'
+                      : !podeSolicitarReescrita
                       ? 'Para solicitar uma reescrita, preencha as notas das 5 competências e insira ao menos um parecer ou comentário orientativo.'
                       : undefined
                   }

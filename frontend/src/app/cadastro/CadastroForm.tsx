@@ -7,6 +7,7 @@ import { Alerta } from '@/components/ui/Alerta/Alerta';
 import { Input } from '@/components/ui/Campos/Campos';
 import { useToast } from '@/components/ui/Toast/Toast';
 import { ApiError, mensagemDeErro } from '@/lib/erros';
+import { cancelarTransicaoPagina, iniciarTransicaoPagina } from '@/lib/transicaoPagina';
 import { validarCodigoConvite, validarEmail, validarNome, validarSenhaMinima } from '@/lib/validacao';
 import { authService, type DetalhesConvitePublico } from '@/services/auth';
 
@@ -112,6 +113,7 @@ export function CadastroForm() {
 
     setEnviando(true);
     setErroGeral(null);
+    iniciarTransicaoPagina();
     try {
       await authService.cadastrar({
         codigo: valores.codigo.trim().toUpperCase(),
@@ -121,6 +123,7 @@ export function CadastroForm() {
       });
       router.replace('/login?cadastro=ok');
     } catch (erro) {
+      cancelarTransicaoPagina();
       if (erro instanceof ApiError) {
         const doServidor: Erros = {
           codigo: erro.mensagemDoCampo('codigo'),

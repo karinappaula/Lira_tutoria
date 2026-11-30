@@ -163,6 +163,16 @@
   @include celular {
     display: inline-flex;
   }
+
+  @media (pointer: coarse) {
+    width: 44px;
+    height: 44px;
+
+    svg {
+      width: 24px;
+      height: 24px;
+    }
+  }
 }
 
 .botaoSairSuperior {
@@ -290,6 +300,13 @@
   &::after {
     background: linear-gradient(to right, rgba(243, 247, 246, 0), $cor-fundo);
   }
+}
+
+:global(html[data-lira-transicao-ativa]) .cabecalho,
+:global(html[data-lira-transicao-ativa]) .nav {
+  position: relative;
+  z-index: 10000;
+  pointer-events: none;
 }
 
 .navLista {
@@ -427,6 +444,17 @@
     background: $cor-perigo-suave;
     border-color: $cor-perigo;
     color: $cor-perigo-texto;
+  }
+
+  @media (pointer: coarse) {
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+
+    svg {
+      width: 24px;
+      height: 24px;
+    }
   }
 }
 

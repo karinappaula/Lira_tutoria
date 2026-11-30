@@ -1,5 +1,6 @@
 import { cx } from '@/lib/cx';
 import styles from './Spinner.module.scss';
+import { RastreadorCarregamentoPagina } from './RastreadorCarregamentoPagina';
 
 interface Props {
   tamanho?: 'sm' | 'md' | 'lg';
@@ -21,6 +22,7 @@ export function Spinner({ tamanho = 'md', rotulo = 'Carregando', className }: Pr
 export function CarregandoPagina({ rotulo = 'Carregando' }: { rotulo?: string }) {
   return (
     <div className={styles.pagina}>
+      <RastreadorCarregamentoPagina />
       <Spinner tamanho="lg" rotulo={rotulo} />
       <p className={styles.texto} aria-hidden="true">
         {rotulo}...

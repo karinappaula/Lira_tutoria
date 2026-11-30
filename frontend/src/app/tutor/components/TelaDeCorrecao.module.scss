@@ -30,6 +30,32 @@
   scroll-margin-top: $esp-5;
 }
 
+.avisoReescritaFixo {
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  padding-block: $esp-2;
+  background: $cor-fundo;
+}
+
+.blocoExplicativoReescrita {
+  display: flex;
+  flex-direction: column;
+  gap: $esp-1;
+  padding: $esp-3 $esp-4;
+  border: 1px solid $cor-borda;
+  border-radius: $raio-md;
+  background: $cor-primaria-suave;
+  color: $cor-texto;
+  font-size: 0.9rem;
+  line-height: 1.5;
+
+  strong {
+    color: $cor-primaria;
+    font-size: 0.92rem;
+  }
+}
+
 .layout {
   display: grid;
   grid-template-columns: minmax(0, 53fr) minmax(0, 47fr);
@@ -152,6 +178,17 @@
   background: transparent;
   color: $cor-texto-suave;
   cursor: pointer;
+
+  @media (pointer: coarse) {
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+
+    svg {
+      width: 24px;
+      height: 24px;
+    }
+  }
 }
 
 .miniModalCorpo {
