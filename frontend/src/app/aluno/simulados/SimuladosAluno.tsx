@@ -61,6 +61,7 @@ export function SimuladosAluno() {
   // Modais e Estados de Execução
   const [modalNovoAberto, setModalNovoAberto] = useState(false);
   const [simuladoEmExecucao, setSimuladoEmExecucao] = useState<SimuladoExecucao | null>(null);
+  const [numeroSequencialAtual, setNumeroSequencialAtual] = useState<number>();
   const [carregandoExecucao, setCarregandoExecucao] = useState(false);
 
   // Modal de Resultado
@@ -76,6 +77,7 @@ export function SimuladosAluno() {
       if (simExec.statusSimulado === 'CRIADO') {
         simExec = await simuladosService.iniciar(simExec.id);
       }
+      setNumeroSequencialAtual(mapaNumeroSequencial.get(simuladoResumo.id));
       setSimuladoEmExecucao(simExec);
     } catch (err) {
       toast.erro('Não foi possível carregar o simulado.');
@@ -89,6 +91,7 @@ export function SimuladosAluno() {
     setCarregandoResultado(true);
     try {
       const res = await simuladosService.obterResultado(idSimulado);
+      setNumeroSequencialAtual(mapaNumeroSequencial.get(idSimulado));
       setResultadoAtual(res);
       setModalResultadoAberto(true);
     } catch (err) {
@@ -120,10 +123,11 @@ export function SimuladosAluno() {
     return comNota > 0 ? Math.round(soma / comNota) : 0;
   }, [finalizados]);
 
-  // Numeração relativa do próprio aluno (#1, #2, #3...) conforme a lista recebida.
+  // IDs autoincrementais preservam a ordem de criação, diferente da data de início.
   const mapaNumeroSequencial = useMemo(() => {
     const mapa = new Map<number, number>();
-    (simulados ?? []).forEach((s, idx) => {
+    const simuladosPorCriacao = [...(simulados ?? [])].sort((a, b) => a.id - b.id);
+    simuladosPorCriacao.forEach((s, idx) => {
       mapa.set(s.id, idx + 1);
     });
     return mapa;
@@ -134,7 +138,7 @@ export function SimuladosAluno() {
     return (
       <ExecucaoSimulado
         simuladoInicial={simuladoEmExecucao}
-        numeroSequencial={mapaNumeroSequencial.get(simuladoEmExecucao.id)}
+        numeroSequencial={mapaNumeroSequencial.get(simuladoEmExecucao.id) ?? numeroSequencialAtual}
         aoVoltar={() => {
           setSimuladoEmExecucao(null);
           recarregar();
@@ -350,6 +354,7 @@ export function SimuladosAluno() {
         aoFechar={() => setModalNovoAberto(false)}
         assuntosDisponiveis={assuntos}
         aoSimuladoCriado={(novoSimulado) => {
+          setNumeroSequencialAtual((simulados?.length ?? 0) + 1);
           setSimuladoEmExecucao(novoSimulado);
           recarregar();
         }}
@@ -360,7 +365,11 @@ export function SimuladosAluno() {
         aberto={modalResultadoAberto}
         aoFechar={() => setModalResultadoAberto(false)}
         resultado={resultadoAtual}
-        numeroSequencial={resultadoAtual ? (mapaNumeroSequencial.get(resultadoAtual.idSimulado) ?? resultadoAtual.idSimulado) : undefined}
+        numeroSequencial={
+          resultadoAtual
+            ? mapaNumeroSequencial.get(resultadoAtual.idSimulado) ?? numeroSequencialAtual
+            : undefined
+        }
       />
     </>
   );
